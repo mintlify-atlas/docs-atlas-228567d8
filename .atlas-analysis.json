@@ -1,0 +1,96 @@
+{
+  "projectType": "saas",
+  "projectName": "Sena Shopping",
+  "projectDescription": "An e-commerce platform built with React and Vite that connects Colombian SENA entrepreneurs with buyers, featuring product catalogs, user authentication, and an admin dashboard.",
+  "theme": "almond",
+  "primaryColor": "#09a6dd",
+  "lightColor": "#0e1544",
+  "darkColor": "#c6b3e6",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "quickstart"]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/product-catalog",
+              "features/authentication",
+              "features/entrepreneur-portal",
+              "features/favorites",
+              "features/admin-dashboard"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/running-locally",
+              "guides/user-roles",
+              "guides/product-management"
+            ]
+          },
+          {
+            "group": "Legal",
+            "pages": [
+              "legal/terms",
+              "legal/privacy"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": ["api/overview"]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api/auth",
+              "api/products",
+              "api/admin"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Product catalog with search, category filtering, and price range filtering",
+    "User authentication with login, registration, and password recovery",
+    "Entrepreneur portal for creating, editing, and managing products",
+    "Favorites system for saving preferred products",
+    "Admin dashboard with platform statistics and PDF report generation",
+    "Role-based access control (usuario, emprendedor, administrador)",
+    "Entrepreneur directory listing all active entrepreneurs",
+    "Splash screen, skeleton loaders, and toast notifications for polished UX"
+  ],
+  "publicApiSurface": [
+    "POST /api/auth/login",
+    "POST /api/auth/register",
+    "GET /api/products",
+    "GET /api/products/:id",
+    "GET /api/admin/stats",
+    "Route: / (Home / Index)",
+    "Route: /productos (Product catalog)",
+    "Route: /productos/:id (Product detail)",
+    "Route: /emprendedores (Entrepreneur directory)",
+    "Route: /emprendedor/crear-producto (Create product)",
+    "Route: /mis-productos (My products)",
+    "Route: /emprendedor/editar-producto/:id (Edit product)",
+    "Route: /perfil (User profile)",
+    "Route: /favoritos (Favorites)",
+    "Route: /admin (Admin dashboard)",
+    "Route: /admin/productos (Manage products)",
+    "Route: /admin/usuarios (Manage users)",
+    "Route: /auth (Login / Register)",
+    "Route: /forgot-password (Forgot password)",
+    "Route: /reset-password (Reset password)"
+  ]
+}
