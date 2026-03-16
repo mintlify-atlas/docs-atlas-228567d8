@@ -1,0 +1,397 @@
+---
+title: 'Admin'
+description: 'Endpoints for platform administration — statistics, product moderation, and user management. All endpoints require the administrador role.'
+---
+
+<Warning>
+All endpoints on this page require authentication with an account that has the `administrador` role. Requests from any other role will receive a `403 Forbidden` response.
+</Warning>
+
+---
+
+## Dashboard
+
+### GET /api/admin/stats
+
+Returns aggregate platform statistics used in the admin dashboard. Includes user counts, product counts, favorites totals, a breakdown by category, and a list of recently registered users.
+
+```bash
+curl --request GET \
+  --url http://localhost:3000/api/admin/stats \
+  --header 'Authorization: Bearer <token>'
+```
+
+#### Response
+
+<ResponseField name="totalUsuarios" type="number">
+  Number of active regular users.
+</ResponseField>
+
+<ResponseField name="totalEmprendedores" type="number">
+  Number of active entrepreneurs.
+</ResponseField>
+
+<ResponseField name="pendientes" type="number">
+  Number of users with `pendiente` status waiting for admin approval.
+</ResponseField>
+
+<ResponseField name="totalProductos" type="number">
+  Total number of published products on the platform.
+</ResponseField>
+
+<ResponseField name="totalFavoritos" type="number">
+  Total number of favorites saved across all users.
+</ResponseField>
+
+<ResponseField name="productosPorCategoria" type="object[]">
+  <Expandable title="category entry properties">
+    <ResponseField name="categoria" type="string">
+      Category name.
+    </ResponseField>
+    <ResponseField name="total" type="number">
+      Number of products in this category.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="ultimosUsuarios" type="object[]">
+  List of the most recently registered users.
+  <Expandable title="user entry properties">
+    <ResponseField name="id" type="number">
+      User ID.
+    </ResponseField>
+    <ResponseField name="full_name" type="string">
+      User's full name.
+    </ResponseField>
+    <ResponseField name="email" type="string">
+      User's email address.
+    </ResponseField>
+    <ResponseField name="role" type="string">
+      User role: `usuario` or `emprendedor`.
+    </ResponseField>
+    <ResponseField name="status" type="string">
+      Account status.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+```json
+{
+  "totalUsuarios": 128,
+  "totalEmprendedores": 34,
+  "pendientes": 5,
+  "totalProductos": 210,
+  "totalFavoritos": 874,
+  "productosPorCategoria": [
+    { "categoria": "Artesanías", "total": 42 },
+    { "categoria": "Textiles", "total": 38 }
+  ],
+  "ultimosUsuarios": [
+    {
+      "id": 99,
+      "full_name": "Carlos Romero",
+      "email": "carlos@example.com",
+      "role": "emprendedor",
+      "status": "pendiente"
+    }
+  ]
+}
+```
+
+---
+
+## Product management
+
+### GET /api/admin/productos
+
+Returns all products on the platform regardless of status. Includes the entrepreneur's name for each product.
+
+```bash
+curl --request GET \
+  --url http://localhost:3000/api/admin/productos \
+  --header 'Authorization: Bearer <token>'
+```
+
+#### Response
+
+An array of product objects.
+
+<ResponseField name="id" type="number">
+  Product ID.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Product name.
+</ResponseField>
+
+<ResponseField name="entrepreneur" type="string">
+  Full name of the product owner.
+</ResponseField>
+
+<ResponseField name="category" type="string">
+  Category name.
+</ResponseField>
+
+<ResponseField name="price" type="string">
+  Price in COP.
+</ResponseField>
+
+<ResponseField name="image_url" type="string">
+  Product image URL.
+</ResponseField>
+
+---
+
+### DELETE /api/admin/productos/:id
+
+Permanently delete any product from the platform. This action cannot be undone.
+
+<ParamField path="id" type="number" required>
+  ID of the product to delete.
+</ParamField>
+
+```bash
+curl --request DELETE \
+  --url http://localhost:3000/api/admin/productos/42 \
+  --header 'Authorization: Bearer <token>'
+```
+
+### DELETE /api/admin/reviews/:id
+
+Permanently delete any review from the platform. Administrators use this separate endpoint instead of the standard `DELETE /api/reviews/:id`.
+
+<ParamField path="id" type="number" required>
+  ID of the review to delete.
+</ParamField>
+
+```bash
+curl --request DELETE \
+  --url http://localhost:3000/api/admin/reviews/7 \
+  --header 'Authorization: Bearer <token>'
+```
+
+---
+
+## User management
+
+### GET /api/users
+
+Returns all registered users. Results are used in the admin user management panel and split into `pendiente` accounts and all other accounts.
+
+```bash
+curl --request GET \
+  --url http://localhost:3000/api/users \
+  --header 'Authorization: Bearer <token>'
+```
+
+#### Response
+
+An array of user objects.
+
+<ResponseField name="id" type="number">
+  User ID.
+</ResponseField>
+
+<ResponseField name="full_name" type="string">
+  User's full name.
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  User's email address.
+</ResponseField>
+
+<ResponseField name="role" type="string">
+  User role: `usuario` or `emprendedor`.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Account status: `activo`, `pendiente`, `inactivo`, or `bloqueado`.
+</ResponseField>
+
+<ResponseField name="phone" type="string">
+  Phone number, if set.
+</ResponseField>
+
+---
+
+### PUT /api/users/:id/status
+
+Update the status of any user account. This is the primary moderation action — use it to approve pending entrepreneurs, block active users, or reactivate blocked/inactive accounts.
+
+<ParamField path="id" type="number" required>
+  ID of the user to update.
+</ParamField>
+
+<ParamField body="status" type="string" required>
+  New status. One of `activo`, `pendiente`, `inactivo`, or `bloqueado`.
+</ParamField>
+
+#### Response
+
+<ResponseField name="message" type="string">
+  Confirmation message.
+</ResponseField>
+
+<ResponseField name="user" type="object">
+  Updated user object reflecting the new status.
+</ResponseField>
+
+```bash
+# Approve a pending entrepreneur
+curl --request PUT \
+  --url http://localhost:3000/api/users/55/status \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{"status": "activo"}'
+```
+
+```bash
+# Block an active user
+curl --request PUT \
+  --url http://localhost:3000/api/users/55/status \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{"status": "bloqueado"}'
+```
+
+<Note>
+The admin UI presents this as three distinct actions — Approve, Block, and Unblock — but all three call the same endpoint with a different `status` value.
+</Note>
+
+#### Status transition reference
+
+| Current status | Admin action | New status |
+| --- | --- | --- |
+| `pendiente` | Approve | `activo` |
+| `pendiente` | Reject | `inactivo` |
+| `activo` | Block | `bloqueado` |
+| `bloqueado` | Unblock | `activo` |
+| `inactivo` | Activate | `activo` |
+
+---
+
+## User profile endpoints
+
+These endpoints are used by authenticated users to manage their own profiles. They require any authenticated role, not just `administrador`.
+
+### GET /api/users/perfil
+
+Returns the current user's profile data.
+
+```bash
+curl --request GET \
+  --url http://localhost:3000/api/users/perfil \
+  --header 'Authorization: Bearer <token>'
+```
+
+#### Response
+
+<ResponseField name="full_name" type="string">
+  User's full name.
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  User's email address.
+</ResponseField>
+
+<ResponseField name="phone" type="string">
+  Phone number.
+</ResponseField>
+
+<ResponseField name="role" type="string">
+  User role.
+</ResponseField>
+
+---
+
+### PUT /api/users/perfil
+
+Update the current user's profile information.
+
+<ParamField body="full_name" type="string" required>
+  Updated full name.
+</ParamField>
+
+<ParamField body="email" type="string" required>
+  Updated email address.
+</ParamField>
+
+<ParamField body="phone" type="string">
+  Updated phone number.
+</ParamField>
+
+#### Response
+
+<ResponseField name="user" type="object">
+  Updated user object with `full_name`, `email`, and `phone`.
+</ResponseField>
+
+```bash
+curl --request PUT \
+  --url http://localhost:3000/api/users/perfil \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "full_name": "Maria Garcia",
+    "email": "maria@example.com",
+    "phone": "+57300123456"
+  }'
+```
+
+---
+
+### PUT /api/users/cambiar-password
+
+Change the current user's password. Requires the current password for verification.
+
+<ParamField body="currentPassword" type="string" required>
+  The user's current password.
+</ParamField>
+
+<ParamField body="newPassword" type="string" required>
+  The new password. Minimum 8 characters, at least one uppercase letter and one number.
+</ParamField>
+
+<ParamField body="confirmPassword" type="string" required>
+  Must match `newPassword`.
+</ParamField>
+
+```bash
+curl --request PUT \
+  --url http://localhost:3000/api/users/cambiar-password \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "currentPassword": "OldPass123",
+    "newPassword": "NewPass456",
+    "confirmPassword": "NewPass456"
+  }'
+```
+
+---
+
+### PUT /api/users/solicitar-vendedor
+
+Request a role upgrade from `usuario` to `emprendedor`. The account status is set to `pendiente` and an administrator must approve it via `PUT /api/users/:id/status`. Requires a phone number to be set on the account before calling this endpoint.
+
+```bash
+curl --request PUT \
+  --url http://localhost:3000/api/users/solicitar-vendedor \
+  --header 'Authorization: Bearer <token>'
+```
+
+---
+
+### PUT /api/users/darse-de-baja
+
+Permanently deactivate the current user's account. For entrepreneurs, all their published products are also deleted. This action cannot be undone.
+
+<Warning>
+This action permanently deletes the account. If the user is an entrepreneur, all their products are deleted as well. The client clears `localStorage` and redirects to `/auth` on success.
+</Warning>
+
+```bash
+curl --request PUT \
+  --url http://localhost:3000/api/users/darse-de-baja \
+  --header 'Authorization: Bearer <token>'
+```

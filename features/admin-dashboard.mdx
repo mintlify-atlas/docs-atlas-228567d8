@@ -1,0 +1,209 @@
+---
+title: Admin Dashboard
+description: Platform-wide statistics, user management, product moderation, and PDF report generation for administrators.
+---
+
+The admin area provides full platform oversight. It is accessible only to users with `role: "administrador"`. All admin routes are protected by a role-aware `ProtectedRoute` — users without the correct role are redirected to `/`.
+
+<Warning>
+  All pages in this section require authentication with `role: "administrador"`. Attempting to access these routes without the correct role redirects to the homepage.
+</Warning>
+
+## Dashboard — `/admin`
+
+The main dashboard displays a live summary of platform activity, pulled from:
+
+```http
+GET /api/admin/stats
+Authorization: Bearer <token>
+```
+
+### Statistics Cards
+
+Five summary cards are shown in a grid:
+
+| Stat field | Label | Icon |
+|---|---|---|
+| `totalUsuarios` | Usuarios activos | 👥 |
+| `totalEmprendedores` | Emprendedores activos | 🤝 |
+| `pendientes` | Pendientes de aprobación | 🕐 |
+| `totalProductos` | Productos publicados | 📦 |
+| `totalFavoritos` | Favoritos guardados | ❤️ |
+
+<Note>
+  The **Pendientes de aprobación** card turns into an alert state (highlighted styling) and shows a **Revisar →** link to `/admin/usuarios` when `pendientes > 0`.
+</Note>
+
+### Products by Category Chart
+
+Below the summary cards, a horizontal bar chart displays the distribution of products across categories. Each bar's width is calculated as a proportion of `totalProductos`:
+
+```js
+width: `${(cat.total / stats.totalProductos) * 100}%`
+```
+
+The data comes from `stats.productosPorCategoria`, an array of `{ categoria, total }` objects.
+
+### Recent User Registrations
+
+The latest registered users are shown in a list with:
+
+- Avatar initial (first character of `full_name`)
+- Full name and email
+- Role badge (`usuario` or `emprendedor`)
+- Status badge (`activo`, `pendiente`, `inactivo`)
+
+A **Ver todos →** link navigates to `/admin/usuarios`.
+
+Data comes from `stats.ultimosUsuarios`, an array of `{ id, full_name, email, role, status }` objects.
+
+## PDF Report Generation
+
+The dashboard includes a **📄 Descargar reporte PDF** button that generates a full platform report using `jsPDF` and `jspdf-autotable`.
+
+<Steps>
+  <Step title="Click the download button">
+    The button is disabled while generation is in progress, showing a spinner instead of the label.
+  </Step>
+  <Step title="Logo fetch">
+    The app attempts to load the SENAShopping logo from Cloudinary and convert it to base64 for embedding in the PDF. If the fetch fails, a text fallback is used.
+  </Step>
+  <Step title="Report content is assembled">
+    The PDF includes the following sections in order:
+
+    1. **Header** — logo, platform name, subtitle, generation date
+    2. **Title** — "Reporte General del Sistema" with generation date
+    3. **Estadísticas Generales** — the 5 summary stat cards in a 3-column grid layout
+    4. **Productos por Categoría** — auto-generated table with green header
+    5. **Últimos Usuarios Registrados** — table with columns: Nombre, Email, Rol, Estado
+    6. **Footer** — green bar with copyright and generation date
+  </Step>
+  <Step title="File is saved">
+    The PDF is downloaded as:
+    ```
+    reporte-senashopping-YYYY-MM-DD.pdf
+    ```
+  </Step>
+</Steps>
+
+```js
+// Libraries used
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+
+doc.save(`reporte-senashopping-${new Date().toISOString().split("T")[0]}.pdf`);
+```
+
+## Manage Products — `/admin/productos`
+
+This page provides a moderation table of all products published on the platform.
+
+Data is fetched from:
+
+```http
+GET /api/admin/productos
+Authorization: Bearer <token>
+```
+
+### Table Columns
+
+| Column | Description |
+|---|---|
+| Producto | Thumbnail image + product name |
+| Emprendedor | Name of the publishing entrepreneur |
+| Categoría | Product category badge |
+| Precio | Price formatted in COP |
+| Acciones | View (opens `/productos/:id` in new tab) + Delete |
+
+### Category Filter
+
+A dropdown at the top of the table filters the list by category. Categories are derived dynamically from the loaded products:
+
+```js
+const categorias = [...new Set(products.map((p) => p.category))];
+```
+
+### Deleting a Product (Admin)
+
+Clicking **Eliminar** opens a confirmation modal. Confirming sends:
+
+```http
+DELETE /api/admin/productos/:id
+Authorization: Bearer <token>
+```
+
+The product is removed from the local state immediately on success. A success or error message is shown for 3 seconds.
+
+### Skeleton Loading
+
+The `GestionarProductosSkeleton` component is displayed while data is loading, rendering placeholder rows in the table.
+
+## Manage Users — `/admin/usuarios`
+
+This page is the primary tool for approving new entrepreneurs and managing the status of all platform users.
+
+Data is fetched from:
+
+```http
+GET /api/users
+Authorization: Bearer <token>
+```
+
+### Pending Approvals
+
+Users with `status: "pendiente"` are separated into a highlighted cards section at the top of the page. Each card shows:
+
+- Avatar initial
+- Full name, email, phone number (or "Sin teléfono")
+- Role badge
+- **✓ Aprobar** button — sets status to `activo`
+- **✕ Rechazar** button — sets status to `inactivo`
+
+<Note>
+  The pending section only appears when there is at least one user with `status: "pendiente"`. Newly registered entrepreneurs start in this state and cannot publish products until approved.
+</Note>
+
+### All Users Table
+
+All non-pending users are shown in a table with columns: Usuario, Rol, Estado, Acciones.
+
+The **Acciones** column renders different controls depending on the user's current status:
+
+| Current status | Button shown | Action taken |
+|---|---|---|
+| `activo` | Bloquear | Sets status to `bloqueado` |
+| `bloqueado` | Desbloquear | Sets status to `activo` |
+| other (e.g. `inactivo`) | Activar | Sets status to `activo` |
+
+### Status Update API
+
+```http
+PUT /api/users/:id/status
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{ "status": "activo" }
+```
+
+On success, the user record is updated in local state using the returned `data.user` object. A success toast is shown for 3 seconds.
+
+### Skeleton Loading
+
+The `GestionarUsuariosSkeleton` component is displayed while data is loading, with configurable `pendingRows` and `tableRows` props.
+
+## User Status Reference
+
+<CardGroup cols={2}>
+  <Card title="activo" icon="circle-check">
+    The user can log in and use all features available to their role.
+  </Card>
+  <Card title="pendiente" icon="clock">
+    Newly registered entrepreneurs awaiting admin approval. They cannot publish products.
+  </Card>
+  <Card title="inactivo" icon="circle-x">
+    Account was rejected or deactivated. The user cannot log in.
+  </Card>
+  <Card title="bloqueado" icon="ban">
+    Account was manually blocked by an admin. The user cannot log in.
+  </Card>
+</CardGroup>

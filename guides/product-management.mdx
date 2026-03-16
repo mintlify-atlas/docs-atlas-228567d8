@@ -1,0 +1,149 @@
+---
+title: Product Management
+description: A guide for entrepreneurs on creating, editing, and managing product listings on Sena Shopping.
+---
+
+This guide is for **emprendedor** accounts. If you have not yet registered as an entrepreneur or your account is still pending approval, see the [User Roles](/guides/user-roles) guide.
+
+## Creating a Product
+
+Navigate to **Emprendedor Panel → Publicar nuevo** or go directly to `/emprendedor/crear-producto`.
+
+### Required Fields
+
+All of the following must be filled in before the form can be submitted:
+
+| Field | Type | Notes |
+|---|---|---|
+| **Image** (`image`) | File upload | JPG or PNG, maximum 5 MB. Required — submission is blocked without an image. |
+| **Product name** (`name`) | Text | e.g. `Bolso artesanal de cuero` |
+| **Description** (`description`) | Textarea | Describe materials, technique, intended use, etc. |
+| **Reference price** (`price`) | Number (COP) | Whole number, minimum 0. Displayed in Colombian pesos. |
+| **Category** (`category_id`) | Dropdown | Categories are loaded dynamically from the backend (`/api/categories`). |
+
+### Optional Fields
+
+| Field | Type | Notes |
+|---|---|---|
+| **Specifications** (`specifications`) | Key-value pairs | Add as many rows as needed. Each row has a label (e.g. `Material`) and a value (e.g. `Cuero genuino`). Rows with either field blank are ignored on submission. |
+
+<Steps>
+  <Step title="Upload a product image">
+    Click the image area to open the file picker. Select a JPG or PNG file under 5 MB. A preview will appear immediately. Use the **Cambiar imagen** button to swap it out before submitting.
+  </Step>
+
+  <Step title="Fill in the product details">
+    Enter the product name, a descriptive paragraph, the reference price in COP, and select the appropriate category from the dropdown.
+  </Step>
+
+  <Step title="Add specifications (optional)">
+    Click **+ Agregar especificación** to add technical details as label/value pairs. Examples:
+    - `Material` / `Cuero genuino`
+    - `Dimensiones` / `30cm x 20cm`
+    - `Colores disponibles` / `Negro, Café, Azul`
+
+    Use the **✕** button on any row to remove it.
+  </Step>
+
+  <Step title="Submit the form">
+    Click **Publicar producto →**. The form sends a `multipart/form-data` POST request to `http://localhost:3000/api/products` with your JWT token in the `Authorization` header.
+
+    On success, the form resets and a confirmation message appears. Your new product will be visible on your **Mis Productos** page.
+  </Step>
+</Steps>
+
+### Image Upload
+
+Images are uploaded directly as part of the form submission (`multipart/form-data`). The backend handles storage via Cloudinary. The resulting `image_url` is saved to the database and served on product cards and detail pages.
+
+<Note>
+  You cannot submit the creation form without an image. If you attempt to do so, an error message will appear: *"Debes seleccionar una imagen del producto."*
+</Note>
+
+## Product Statuses
+
+Each product has a `status` field that controls its visibility:
+
+| Status | Description |
+|---|---|
+| `activo` | Visible to all users on the products page. |
+| `pendiente` | Awaiting administrator review. Not visible in public listings. |
+| `inactivo` | Deactivated. Not visible in public listings. |
+
+When a new product is submitted, its initial status depends on the platform's moderation configuration. Administrators can change product statuses from the `/admin/productos` panel.
+
+<Warning>
+  If your product does not appear in public listings after publishing, it is likely in `pendiente` status. Contact an administrator for approval.
+</Warning>
+
+## Editing a Product
+
+Navigate to `/mis-productos` and click the **Editar** button on any product card. This takes you to `/emprendedor/editar-producto/:id`.
+
+The edit form is identical to the creation form, pre-populated with the product's current values. The existing image is shown as the current preview — you can leave it unchanged or upload a new one.
+
+**What changes on edit:**
+- If you upload a new image, it replaces the previous one.
+- If you do not upload a new image, the existing `image_url` is kept.
+- All other fields (name, description, price, category, specifications) are replaced with the new values.
+
+The edit form sends a `PUT` request to `http://localhost:3000/api/entrepreneurs/:id`. On success, you are automatically redirected back to `/mis-productos` after 1.5 seconds.
+
+## Deleting a Product
+
+On the `/mis-productos` page, each product card has an **Eliminar** button.
+
+<Steps>
+  <Step title="Click Eliminar">
+    A confirmation modal appears with the message: *"¿Eliminar producto? Esta acción no se puede deshacer."*
+  </Step>
+  <Step title="Confirm deletion">
+    Click **Sí, eliminar** to permanently delete the product. The card is removed from the page immediately on success.
+
+    Click **Cancelar** to dismiss without making any changes.
+  </Step>
+</Steps>
+
+<Warning>
+  Deletion is permanent. There is no trash or undo feature. The product is removed from the database and its image from Cloudinary.
+</Warning>
+
+## My Products Page
+
+The **Mis Productos** page at `/mis-productos` is your product management hub.
+
+- Shows a count of all your published products.
+- Each card displays the product image (clickable — links to the public product detail page), category, name, price, and current status badge.
+- **Editar** navigates to the edit form.
+- **Eliminar** triggers the confirmation modal.
+- The **+ Publicar nuevo** button links to the creation form.
+
+The page fetches your products from `http://localhost:3000/api/entrepreneurs/mis-productos` using your JWT token to identify which products belong to you.
+
+## Tips for Effective Listings
+
+<AccordionGroup>
+  <Accordion title="Write a descriptive product name">
+    Be specific. Instead of `Bolso`, use `Bolso artesanal de cuero café 30cm`. Buyers searching the catalog will find your product more easily.
+  </Accordion>
+
+  <Accordion title="Use the description to tell the product's story">
+    Describe the materials, the crafting technique, dimensions, available colours, and intended use. Buyers cannot physically inspect the product, so detail builds trust.
+  </Accordion>
+
+  <Accordion title="Set an accurate reference price">
+    The price shown is a reference. Since contact happens via WhatsApp, buyers may negotiate. Set a price that reflects your actual production cost and effort.
+  </Accordion>
+
+  <Accordion title="Upload a high-quality image">
+    Use good lighting and a clean background. The image is the first thing buyers see. A clear, well-lit photo on a neutral background outperforms dark or cluttered shots.
+  </Accordion>
+
+  <Accordion title="Add specifications for technical products">
+    If your product has measurable properties — dimensions, weight, material, colour options — add them as specifications. This helps buyers make purchase decisions without having to ask.
+  </Accordion>
+
+  <Accordion title="Check your product status after publishing">
+    Go to `/mis-productos` and check the status badge on your new listing. If it shows `pendiente`, it is awaiting admin review and is not yet visible to the public.
+  </Accordion>
+</AccordionGroup>

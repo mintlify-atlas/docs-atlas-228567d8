@@ -1,0 +1,171 @@
+---
+title: Running Locally
+description: Step-by-step guide to setting up and running the Sena Shopping frontend on your local machine.
+---
+
+## Prerequisites
+
+Before you begin, make sure the following are installed and available:
+
+| Requirement | Version | Notes |
+|---|---|---|
+| Node.js | 18 or higher | Required for Vite and the build toolchain |
+| npm | Bundled with Node.js | Used to install dependencies and run scripts |
+| Git | Any recent version | To clone the repository |
+| Backend API | Running at `localhost:3000` | The API URL is hardcoded — the app will not function without it |
+
+<Warning>
+  The API base URL `http://localhost:3000` is hardcoded in multiple source files. The project does not use environment variables for this value. The frontend will show network errors and blank pages if the backend is not running before you start the dev server.
+</Warning>
+
+## Setup
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone <repository-url>
+    cd senashopping
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    npm install
+    ```
+
+    This installs all dependencies listed in `package.json`, including React 19, React Router v7, Vite, and ESLint.
+  </Step>
+
+  <Step title="Start the backend">
+    The frontend depends entirely on the backend being available at `http://localhost:3000`. Make sure the backend server is running and accepting connections before proceeding.
+
+    Verify it is up by visiting `http://localhost:3000/api/categories` in your browser — you should receive a JSON array.
+  </Step>
+
+  <Step title="Start the development server">
+    ```bash
+    npm run dev
+    ```
+
+    Vite will start the dev server. By default it listens on:
+
+    ```
+    http://localhost:5173
+    ```
+
+    Open that URL in your browser. You should see the Sena Shopping splash screen followed by the home page.
+  </Step>
+</Steps>
+
+## Available Scripts
+
+<CardGroup cols={2}>
+  <Card title="npm run dev" icon="play">
+    Starts the Vite development server with hot module replacement (HMR). Use this during active development.
+  </Card>
+  <Card title="npm run build" icon="hammer">
+    Compiles and bundles the project for production. Output is written to the `dist/` directory.
+  </Card>
+  <Card title="npm run lint" icon="shield-check">
+    Runs ESLint across all source files. Fix reported issues before opening a pull request.
+  </Card>
+  <Card title="npm run preview" icon="eye">
+    Serves the production build locally so you can verify the `dist/` output before deploying. Run `npm run build` first.
+  </Card>
+</CardGroup>
+
+## Hardcoded API URL
+
+The API base URL is not stored in an `.env` file — it is written directly in several source files:
+
+```text
+http://localhost:3000
+```
+
+Files that reference this URL include:
+
+- `src/pages/Entrepreneur/CrearProducto.jsx`
+- `src/pages/Entrepreneur/EditarProducto.jsx`
+- `src/pages/Entrepreneur/MisProductos.jsx`
+- `src/pages/Admin/GestionarUsuarios.jsx`
+- `src/App.jsx` (session expiry interceptor)
+
+If you need to point the frontend at a different backend host (for example, a staging server), you must find and replace all occurrences of `http://localhost:3000` in the source files. A project-wide search-and-replace in your editor is the quickest approach.
+
+<Tip>
+  To avoid manual replacements in the future, consider centralising the base URL in a shared module such as `src/services/api.js` and importing it wherever `fetch` calls are made.
+</Tip>
+
+## Project Structure
+
+```
+src/
+├── App.jsx                  # Root component: routes and session interceptor
+├── main.jsx                 # Entry point, React root mount
+├── components/              # Shared UI components (Layout, ProtectedRoute, etc.)
+├── pages/                   # One directory per route/feature
+│   ├── Index/               # Landing page
+│   ├── Auth/                # Login and registration
+│   ├── Products/            # Product listing
+│   ├── ProductDetail/       # Single product view
+│   ├── Entrepreneur/        # Entrepreneur panel (create, edit, my products)
+│   ├── Admin/               # Admin panel (dashboard, users, products)
+│   ├── Perfil/              # User profile
+│   ├── Favorites/           # Saved favorites
+│   ├── ListaEmprendedores/  # Entrepreneur directory
+│   ├── Terminos/            # Terms of service
+│   ├── Privacidad/          # Privacy policy
+│   └── FAQ/                 # Help / FAQ
+├── services/                # API call helpers
+└── mocks/                   # Mock data for development or testing
+```
+
+## Building for Production
+
+```bash
+npm run build
+```
+
+Vite bundles all assets into the `dist/` directory. To verify the build locally before deploying:
+
+```bash
+npm run preview
+```
+
+This serves `dist/` on a local port (typically `http://localhost:4173`). Because the API URL is still hardcoded to `localhost:3000`, the preview server must also have the backend running.
+
+<Note>
+  When deploying to a production host, update every hardcoded `http://localhost:3000` reference to your real backend URL before running `npm run build`.
+</Note>
+
+## Common Issues
+
+<AccordionGroup>
+  <Accordion title="Blank page or network errors on load">
+    The most common cause is the backend not running. Every page that fetches data (product listings, categories, user info) will fail silently or show an empty state.
+
+    **Fix:** Start the backend at `http://localhost:3000` before opening the frontend.
+  </Accordion>
+
+  <Accordion title="CORS errors in the browser console">
+    If you see errors like `Access-Control-Allow-Origin`, the backend is running but has not enabled CORS for `http://localhost:5173`.
+
+    **Fix:** Add `http://localhost:5173` to the allowed origins in the backend CORS configuration.
+  </Accordion>
+
+  <Accordion title="401 Unauthorized — redirected to /auth">
+    The app has a global `fetch` interceptor in `App.jsx` that catches any 401 response from `localhost:3000`, clears `localStorage`, and redirects to `/auth`.
+
+    This will trigger if your JWT token has expired or if the backend rejects it. Log in again to obtain a fresh token.
+  </Accordion>
+
+  <Accordion title="Categories dropdown is empty when creating a product">
+    The Create Product form fetches categories from `http://localhost:3000/api/categories` on mount. If the backend is not running or the endpoint returns an error, the dropdown will be empty and the form cannot be submitted.
+
+    **Fix:** Ensure the backend is running and the categories table is seeded.
+  </Accordion>
+
+  <Accordion title="npm install fails">
+    Make sure you are using Node.js 18 or higher. Run `node -v` to check. The project uses React 19 and Vite 7, which require a modern Node version.
+  </Accordion>
+</AccordionGroup>

@@ -1,0 +1,158 @@
+---
+title: Entrepreneur Portal
+description: Tools for SENA entrepreneurs to publish, manage, and update their product listings.
+---
+
+The Entrepreneur Portal is a set of protected pages available exclusively to users with the `emprendedor` role. It allows entrepreneurs to publish new products, view all their listings, and edit or delete existing ones.
+
+<Warning>
+  All entrepreneur routes require an active session with `role: "emprendedor"`. Unauthenticated users are redirected to `/auth`. Users with a different role are redirected to `/`.
+</Warning>
+
+## My Products — `/mis-productos`
+
+The My Products page shows a grid of all products published by the currently authenticated entrepreneur. Data is fetched from:
+
+```http
+GET /api/entrepreneurs/mis-productos
+Authorization: Bearer <token>
+```
+
+Each product card displays:
+
+- Product image (links to the public detail page `/productos/:id`)
+- Status badge (`activo`, `pendiente`, `inactivo`) overlaid on the image
+- Category label
+- Product name
+- Price formatted in COP (e.g., `$85.000`)
+- **Editar** button — navigates to `/emprendedor/editar-producto/:id`
+- **Eliminar** button — triggers a confirmation modal
+
+The top bar shows the total count of published products and a **+ Publicar nuevo** shortcut to the create form.
+
+### Deleting a Product
+
+Clicking **Eliminar** opens a confirmation modal. Confirming sends:
+
+```http
+DELETE /api/entrepreneurs/:id
+Authorization: Bearer <token>
+```
+
+On success, the product is removed from the local state without a page reload. This action is irreversible.
+
+### Skeleton Loading
+
+While the product list is loading, the `MisProductosSkeleton` component is displayed as a placeholder.
+
+### Empty State
+
+If no products have been published yet, a prompt with a **Publicar mi primer producto** link is shown.
+
+## Create Product — `/emprendedor/crear-producto`
+
+The create product form submits a `multipart/form-data` request to publish a new product.
+
+### Product Fields
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `name` | text | Yes | e.g., "Bolso artesanal de cuero" |
+| `description` | textarea | Yes | Materials, technique, intended use |
+| `price` | number | Yes | Referential price in COP, minimum 0 |
+| `category_id` | select | Yes | Loaded dynamically from `GET /api/categories` |
+| `image` | file | Yes | JPG or PNG, max 5 MB |
+| `specifications` | array | No | Key-value pairs (e.g., Material: Cuero genuino) |
+
+### Specifications
+
+Specifications are optional structured attributes shown on the product detail page. The form starts with one empty spec row and allows adding or removing rows dynamically:
+
+- **+ Agregar especificación** — adds a new label/value row
+- **✕** — removes a specific row (only shown when more than one row exists)
+
+Only spec rows where both `label` and `value` are non-empty are included in the submission:
+
+```js
+formData.append(
+  "specifications",
+  JSON.stringify(form.specifications.filter((s) => s.label && s.value))
+);
+```
+
+### Image Upload
+
+The image field uses a styled file input with a clickable placeholder. Once a file is selected, a live preview is shown. A **Cambiar imagen** button lets the entrepreneur replace the selection before submitting.
+
+<Note>
+  The image is required — the form will not submit without one. Accepted formats are JPG and PNG up to 5 MB.
+</Note>
+
+### Submission
+
+```http
+POST /api/products
+Authorization: Bearer <token>
+Content-Type: multipart/form-data
+
+name=Bolso artesanal de cuero
+description=Hecho a mano...
+price=85000
+category_id=3
+specifications=[{"label":"Material","value":"Cuero genuino"}]
+image=<file>
+```
+
+On success, the message **"¡Producto publicado correctamente!"** is displayed and the form resets to its initial empty state.
+
+## Edit Product — `/emprendedor/editar-producto/:id`
+
+The edit form is pre-populated with the existing product data fetched from:
+
+```http
+GET /api/products/:id
+```
+
+The form fields are identical to the create form. The existing image URL is shown as the initial preview. Uploading a new image replaces the existing one; leaving the image field empty keeps the original.
+
+The price is loaded as an integer (decimals stripped with `parseInt`).
+
+### Submission
+
+```http
+PUT /api/entrepreneurs/:id
+Authorization: Bearer <token>
+Content-Type: multipart/form-data
+```
+
+On success, the message **"¡Producto actualizado correctamente!"** is shown and the user is automatically redirected to `/mis-productos` after 1.5 seconds.
+
+## Workflow Summary
+
+<Steps>
+  <Step title="Log in as an entrepreneur">
+    Navigate to `/auth` and sign in with an account that has `role: "emprendedor"` and `status: "activo"`.
+  </Step>
+  <Step title="Go to My Products">
+    Navigate to `/mis-productos` to see your current listings.
+  </Step>
+  <Step title="Create a new product">
+    Click **+ Publicar nuevo** or navigate directly to `/emprendedor/crear-producto`. Fill in all required fields, upload a product image, and click **Publicar producto →**.
+  </Step>
+  <Step title="Edit an existing product">
+    From `/mis-productos`, click **Editar** on any card to go to `/emprendedor/editar-producto/:id`. Modify the desired fields and click **Guardar cambios →**.
+  </Step>
+  <Step title="Delete a product">
+    From `/mis-productos`, click **Eliminar** and confirm in the modal. The product is permanently removed.
+  </Step>
+</Steps>
+
+## Categories API
+
+Categories for the create and edit forms are loaded dynamically:
+
+```http
+GET /api/categories
+```
+
+Returns an array of `{ id, name }` objects used to populate the category dropdown.

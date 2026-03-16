@@ -1,97 +1,69 @@
 ---
 title: "Introduction"
-description: "Welcome to the new home for your documentation"
+description: "Sena Shopping is an e-commerce platform connecting Colombian SENA entrepreneurs with buyers — featuring product catalogs, user authentication, entrepreneur management, and an admin dashboard."
 ---
 
-## Setting up
+## What is Sena Shopping?
 
-Get your documentation site up and running in minutes.
+Sena Shopping is a React-based e-commerce marketplace built on Vite that empowers SENA (Servicio Nacional de Aprendizaje) entrepreneurs to publish and sell their products to a wider audience. Buyers can discover, filter, and save products while entrepreneurs manage their own storefronts.
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Get started" icon="rocket" href="/quickstart">
+    Set up the project and run it locally in minutes.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="User roles" icon="users" href="/guides/user-roles">
+    Understand the three roles: buyer, entrepreneur, and admin.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Product catalog" icon="store" href="/features/product-catalog">
+    Browse, search, filter, and sort all available products.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="API reference" icon="code" href="/api/overview">
+    Explore the backend API endpoints consumed by the frontend.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Key features
 
-Everything you need to create world-class documentation.
+<CardGroup cols={2}>
+  <Card title="Product catalog" icon="magnifying-glass" href="/features/product-catalog">
+    Search by keyword, filter by category, sort by price or recency, and apply price range filters.
+  </Card>
+  <Card title="Authentication" icon="lock" href="/features/authentication">
+    Login, registration, password recovery, and session management with JWT tokens.
+  </Card>
+  <Card title="Entrepreneur portal" icon="briefcase" href="/features/entrepreneur-portal">
+    Create, edit, and manage product listings from a dedicated entrepreneur dashboard.
+  </Card>
+  <Card title="Favorites" icon="heart" href="/features/favorites">
+    Save and revisit your favorite products with a persistent favorites list.
+  </Card>
+  <Card title="Admin dashboard" icon="chart-bar" href="/features/admin-dashboard">
+    Monitor platform stats, manage users and products, and export PDF reports.
+  </Card>
+  <Card title="Role-based access" icon="shield-check" href="/guides/user-roles">
+    Three distinct roles — `usuario`, `emprendedor`, and `administrador` — each with their own permissions.
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Platform overview
 
-## Need inspiration?
+Sena Shopping has three types of users:
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+| Role | Description |
+|---|---|
+| `usuario` | Registers, browses products, saves favorites, manages their profile |
+| `emprendedor` | All user abilities plus: creates/edits/deletes their own products |
+| `administrador` | Full platform control: manages all users and products, views analytics |
+
+<Note>
+  All protected routes require a valid JWT token stored in `localStorage`. The app automatically redirects to `/auth` when a session expires (HTTP 401).
+</Note>
+
+## Tech stack
+
+- **Framework**: React 19 with React Router v7
+- **Build tool**: Vite 7
+- **UI icons**: Lucide React
+- **Notifications**: React Hot Toast
+- **PDF generation**: jsPDF + jsPDF-AutoTable
+- **Styling**: CSS Modules

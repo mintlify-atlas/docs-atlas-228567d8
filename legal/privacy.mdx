@@ -1,0 +1,93 @@
+---
+title: Privacy Policy
+description: Privacy policy describing how Sena Shopping collects, uses, and protects your personal data.
+---
+
+<Info>
+  Last updated: January 2026
+</Info>
+
+## 1. Information We Collect
+
+When you register on SENAshopping we collect:
+
+| Data | Required | Notes |
+|---|:---:|---|
+| Full name | Yes | Used to identify your account |
+| Email address | Yes | Used for authentication and account-related emails |
+| Phone number | Entrepreneurs only | Visible to users for WhatsApp contact |
+| User type (role) | Yes | Determines platform permissions |
+
+This information is necessary for the platform to function.
+
+## 2. How We Use Your Information
+
+Your information is used exclusively to:
+
+- Manage your account and access to the platform
+- Send account-related emails (welcome message, approval notification, password reset)
+- Allow other users to contact you if you are an entrepreneur (via your phone number / WhatsApp)
+
+We do not use your data for marketing, advertising, or profiling.
+
+## 3. Password Storage
+
+Your password is never stored in plain text. We use the **bcrypt** hashing algorithm to protect it. No member of the team has access to your original password.
+
+## 4. Sharing Information with Third Parties
+
+We do not sell, rent, or share your personal information with third parties, with one exception:
+
+- **Entrepreneur phone numbers** are visible to users so they can make direct contact via WhatsApp.
+- **Cloudinary** is used as the image hosting service for product photos. Images uploaded by entrepreneurs are stored and served through Cloudinary's infrastructure.
+
+No other personal data is shared with external services.
+
+## 5. Cookies and Local Storage
+
+SENAshopping does not use cookies for tracking. Instead, it uses the browser's **localStorage** to maintain your active session:
+
+| Key | Contents |
+|---|---|
+| `token` | JWT authentication token. Expires automatically. Does not contain sensitive information. |
+| `user` | JSON object with your `id`, `email`, `role`, `full_name`, and `status`. |
+
+<Note>
+  Both values are stored in `localStorage` and are cleared automatically when your session expires (on a 401 response from the server) or when you log out.
+</Note>
+
+## 6. Your Rights
+
+You have the right to:
+
+- **Update your personal information** at any time from your profile page (`/perfil`)
+- **Deactivate your account** using the "Desactivar mi cuenta" option in your profile
+- **Contact us** for any questions or requests related to your personal data
+
+## 7. Information Security
+
+We implement the following security measures to protect your information:
+
+- **JWT authentication** — all protected API requests require a valid token
+- **bcrypt password hashing** — passwords are never stored or transmitted in plain text
+- **Server-side validations** — all incoming data is validated before being processed
+
+<Warning>
+  No system is completely invulnerable. We recommend using a strong, unique password for your SENAshopping account.
+</Warning>
+
+## 8. Minors
+
+SENAshopping is not directed at users under 13 years of age. If you are a parent or guardian and believe your child has provided personal information, please contact us so we can remove it.
+
+## 9. Changes to This Policy
+
+We may update this privacy policy from time to time. We will notify you of significant changes by publishing the new policy on this page with an updated date.
+
+## 10. Contact
+
+If you have questions about this privacy policy, write to us at **senashopping2025@gmail.com**.
+
+---
+
+See also: [Terms and Conditions](/legal/terms)

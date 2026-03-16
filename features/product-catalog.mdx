@@ -1,0 +1,154 @@
+---
+title: Product Catalog
+description: Browse, search, and filter all products published by SENA entrepreneurs on the platform.
+---
+
+The product catalog at `/productos` is the main discovery surface of SENAShopping. It fetches all published products from `GET /api/products` and provides real-time client-side filtering and sorting without additional network requests.
+
+## Overview
+
+<CardGroup cols={2}>
+  <Card title="Search by keyword" icon="magnifying-glass">
+    Pass a `q` query parameter in the URL to filter products by name, description, category, or entrepreneur name.
+  </Card>
+  <Card title="Category filter" icon="tag">
+    A dropdown is dynamically populated from the unique categories present in the loaded product data.
+  </Card>
+  <Card title="Price range" icon="dollar-sign">
+    Set a minimum and/or maximum price in COP using numeric inputs to narrow results.
+  </Card>
+  <Card title="Sort order" icon="arrow-up-down">
+    Order results by lowest price, highest price, or most recently added.
+  </Card>
+</CardGroup>
+
+## Search
+
+The search query is read from the URL via `useSearchParams`:
+
+```js
+const [searchParams] = useSearchParams();
+const query = searchParams.get("q") || "";
+```
+
+When a `q` parameter is present, the catalog filters products whose `name`, `description`, `category`, or `entrepreneur` fields contain the query string (case-insensitive). The page title updates to reflect the active search: **Resultados para: "\{query\}"**.
+
+To search programmatically, navigate to `/productos?q=bolso`.
+
+## Filters
+
+All filters are applied client-side in sequence on the already-loaded product array.
+
+### Category
+
+The category dropdown is built dynamically:
+
+```js
+const categorias = [...new Set(products.map((p) => p.category))];
+```
+
+Selecting a category shows only products where `p.category === filtroCategoria`. The default option "Todas las categorías" clears this filter.
+
+### Price Range
+
+Two numeric inputs accept minimum and maximum prices in COP:
+
+- **Precio mín** — filters out products with `price < precioMin`
+- **Precio máx** — filters out products with `price > precioMax`
+
+Both fields accept `0` as a valid minimum. Each filter is applied independently, so you can set only one bound.
+
+### Sort Order
+
+The sort dropdown (`Ordenar por`) offers three options that correspond to internal sort values:
+
+| Display label | Internal value | Behavior |
+|---|---|---|
+| Menor precio | `precio_asc` | Ascending by `price` |
+| Mayor precio | `precio_desc` | Descending by `price` |
+| Más reciente | `reciente` | Descending by `id` (higher id = newer) |
+
+Sorting is performed on a copy of the filtered array to avoid mutating state.
+
+### Clearing Filters
+
+A **✕ Limpiar** button appears whenever at least one filter is active (`filtroCategoria`, `filtroOrden`, `precioMin`, or `precioMax` is set). Clicking it resets all four states to their empty defaults:
+
+```js
+const limpiarFiltros = () => {
+  setFiltroCategoria("");
+  setFiltroOrden("");
+  setPrecioMin("");
+  setPrecioMax("");
+};
+```
+
+A secondary "Limpiar filtros" button is also shown inside the empty-state message if filters are active.
+
+## ProductCard
+
+Each product is rendered using the shared `ProductCard` component. The card receives the full product object spread as props, with `image_url` mapped to the `image` prop:
+
+```jsx
+<ProductCard
+  key={product.id}
+  {...product}
+  image={product.image_url}
+/>
+```
+
+The card displays:
+
+- Product image (`image_url`)
+- Product name (`name`)
+- Price formatted in COP
+- Entrepreneur name (`entrepreneur`)
+- Category label (`category`)
+
+Clicking a card navigates to the product detail page at `/productos/:id`.
+
+## Loading State
+
+While `GET /api/products` is in flight, the grid renders **8 skeleton placeholders** using the `ProductSkeleton` component:
+
+```jsx
+{Array.from({ length: 8 }).map((_, i) => (
+  <ProductSkeleton key={i} />
+))}
+```
+
+This prevents layout shift and gives users immediate visual feedback.
+
+## Empty State
+
+When no products match the active filters, an empty state message is displayed:
+
+> No se encontraron productos con los filtros seleccionados
+
+If any filter is active, the "Limpiar filtros" button is shown inline to let users reset and try again.
+
+<Note>
+  The product count shown below the page title (`{filteredProducts.length} productos`) reflects the post-filter count, not the total catalog size.
+</Note>
+
+## API Reference
+
+```http
+GET /api/products
+```
+
+Returns an array of product objects. No authentication is required.
+
+```json
+[
+  {
+    "id": 1,
+    "name": "Bolso artesanal de cuero",
+    "description": "Hecho a mano con cuero genuino colombiano",
+    "category": "Accesorios",
+    "price": "85000",
+    "image_url": "https://...",
+    "entrepreneur": "María López"
+  }
+]
+```

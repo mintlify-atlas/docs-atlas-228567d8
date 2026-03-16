@@ -1,0 +1,173 @@
+---
+title: User Roles
+description: A complete reference for the three user roles in Sena Shopping, their permissions, accessible routes, and how role enforcement works technically.
+---
+
+Sena Shopping has three distinct roles. Every registered account is assigned exactly one role, which determines what parts of the platform are accessible.
+
+## Role Overview
+
+<CardGroup cols={3}>
+  <Card title="usuario" icon="user">
+    Standard buyer account. Can browse products, save favorites, manage their own profile, and view the entrepreneur directory.
+  </Card>
+  <Card title="emprendedor" icon="store">
+    Entrepreneur account. Has all `usuario` abilities plus a full product management panel: create, edit, and delete their own products.
+  </Card>
+  <Card title="administrador" icon="shield">
+    Administrator account. Full platform access — manage all users and products, approve pending entrepreneurs, and view the analytics dashboard.
+  </Card>
+</CardGroup>
+
+## Role Details
+
+### usuario
+
+The default role for anyone who registers without selecting the entrepreneur option.
+
+**Capabilities:**
+- Browse and search all published products (`/productos`)
+- View individual product detail pages (`/productos/:id`)
+- Save products to favorites (`/favoritos`)
+- View the entrepreneur directory (`/emprendedores`)
+- Manage their own account profile (`/perfil`)
+- Read terms and privacy policy
+
+### emprendedor
+
+Entrepreneurs are SENA members who want to showcase their products. They have all `usuario` capabilities plus:
+
+**Additional capabilities:**
+- Publish new products (`/emprendedor/crear-producto`)
+- Edit their own published products (`/emprendedor/editar-producto/:id`)
+- View and manage all their listed products (`/mis-productos`)
+- Delete their own products
+
+<Note>
+  A phone number is required during entrepreneur registration. This phone number is visible to `usuario` accounts so they can contact the entrepreneur directly via WhatsApp.
+</Note>
+
+<Warning>
+  New `emprendedor` accounts have a `pendiente` (pending) status after registration. An administrator must approve the account before the entrepreneur can publish products.
+</Warning>
+
+### administrador
+
+Administrator accounts are not created through the public registration form. They must be assigned directly in the backend database.
+
+**Capabilities:**
+- Everything available to `usuario` and `emprendedor`
+- Analytics dashboard (`/admin`)
+- Manage all platform products — approve, edit, or remove any listing (`/admin/productos`)
+- Manage all users — approve pending entrepreneurs, block or unblock accounts (`/admin/usuarios`)
+
+The user management panel shows two sections:
+1. **Pending approval** — new `emprendedor` registrations awaiting review
+2. **All users** — the full user list with controls to activate, block, or unblock each account
+
+## Role Assignment
+
+| Role | How it is assigned |
+|---|---|
+| `usuario` | Selected (or defaulted) during public registration |
+| `emprendedor` | Selected during public registration; requires admin approval to become active |
+| `administrador` | Must be set directly in the backend database; no UI registration path |
+
+## Route Access by Role
+
+| Route | Public | usuario | emprendedor | administrador |
+|---|:---:|:---:|:---:|:---:|
+| `/` | ✓ | ✓ | ✓ | ✓ |
+| `/productos` | ✓ | ✓ | ✓ | ✓ |
+| `/productos/:id` | ✓ | ✓ | ✓ | ✓ |
+| `/emprendedores` | ✓ | ✓ | ✓ | ✓ |
+| `/auth` | ✓ | ✓ | ✓ | ✓ |
+| `/terminos` | ✓ | ✓ | ✓ | ✓ |
+| `/privacidad` | ✓ | ✓ | ✓ | ✓ |
+| `/ayuda` | ✓ | ✓ | ✓ | ✓ |
+| `/perfil` | — | ✓ | ✓ | ✓ |
+| `/favoritos` | — | ✓ | ✓ | ✓ |
+| `/emprendedor/crear-producto` | — | — | ✓ | ✓ |
+| `/mis-productos` | — | — | ✓ | ✓ |
+| `/emprendedor/editar-producto/:id` | — | — | ✓ | ✓ |
+| `/admin` | — | — | — | ✓ |
+| `/admin/productos` | — | — | — | ✓ |
+| `/admin/usuarios` | — | — | — | ✓ |
+
+<Note>
+  Routes marked with `—` redirect unauthenticated visitors to `/auth`, and authenticated users without the required role to `/`.
+</Note>
+
+## How Role Enforcement Works
+
+Route protection is handled by the `ProtectedRoute` component (`src/components/ProtectedRoute/ProtectedRoute.jsx`).
+
+```jsx
+const ProtectedRoute = ({ children, requiredRole }) => {
+  const token = localStorage.getItem("token");
+  const user = JSON.parse(localStorage.getItem("user"));
+
+  if (!token) return <Navigate to="/auth" replace />;
+
+  if (requiredRole && user?.role !== requiredRole) {
+    return <Navigate to="/" replace />;
+  }
+
+  return children;
+};
+```
+
+The logic is:
+
+1. **No token** — redirect to `/auth` (login/register page)
+2. **Token present, no `requiredRole` prop** — allow access (any authenticated user)
+3. **Token present, `requiredRole` set, role matches** — allow access
+4. **Token present, `requiredRole` set, role does not match** — redirect to `/`
+
+In `App.jsx`, admin-only routes pass `requiredRole="administrador"`:
+
+```jsx
+<ProtectedRoute requiredRole="administrador">
+  <Dashboard />
+</ProtectedRoute>
+```
+
+Entrepreneur routes use `ProtectedRoute` without a `requiredRole`, meaning any authenticated user can technically reach those URLs — role differentiation for entrepreneur features is enforced on the backend via the JWT claims.
+
+## Checking the Current User's Role
+
+The authenticated user's data is stored in `localStorage` under the key `"user"` as a JSON string. You can inspect it from the browser console:
+
+```js
+JSON.parse(localStorage.getItem("user"))
+```
+
+This returns an object with the following fields:
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | number | Unique user identifier |
+| `email` | string | User's email address |
+| `role` | string | One of `usuario`, `emprendedor`, `administrador` |
+| `full_name` | string | User's full name |
+| `status` | string | Account status: `activo`, `pendiente`, `inactivo`, or `bloqueado` |
+
+The JWT token itself is stored separately under the key `"token"`:
+
+```js
+localStorage.getItem("token")  // returns the raw JWT string
+```
+
+<Warning>
+  Both `"token"` and `"user"` are stored in `localStorage` and are accessible to any JavaScript running on the page. Do not store sensitive information in the `user` object beyond what is already there.
+</Warning>
+
+## Session Expiry
+
+`App.jsx` wraps the global `fetch` function with an interceptor. Any `401 Unauthorized` response from `localhost:3000` automatically:
+
+1. Removes `"token"` from `localStorage`
+2. Removes `"user"` from `localStorage`
+3. Redirects the browser to `/auth`
+
+This ensures users with expired tokens are cleanly logged out rather than seeing raw error states.

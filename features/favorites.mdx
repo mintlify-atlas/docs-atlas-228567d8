@@ -1,0 +1,102 @@
+---
+title: Favorites
+description: Save and revisit products you love on SENAShopping.
+---
+
+The Favorites feature allows authenticated users to bookmark products they are interested in and revisit them from a dedicated page at `/favoritos`.
+
+<Warning>
+  The favorites page requires an active session. Unauthenticated users are redirected to `/auth` by the `ProtectedRoute` component.
+</Warning>
+
+## Favorites Page — `/favoritos`
+
+On load, the page fetches the current user's saved products:
+
+```http
+GET /api/favorites
+Authorization: Bearer <token>
+```
+
+The token is read from `localStorage`:
+
+```js
+const token = localStorage.getItem("token");
+```
+
+The response is an array of product objects in the same shape as the public catalog (`id`, `name`, `description`, `category`, `price`, `image_url`, `entrepreneur`).
+
+## Loading State
+
+While the request is in flight, 8 `ProductSkeleton` placeholders are rendered inside the grid to prevent layout shift and signal activity:
+
+```jsx
+{Array.from({ length: 8 }).map((_, i) => (
+  <ProductSkeleton key={i} />
+))}
+```
+
+## Displaying Favorites
+
+Once loaded, the products are displayed in the same `ProductCard` grid used by the main catalog. The `image_url` field is mapped to the `image` prop:
+
+```jsx
+{favorites.map((product) => (
+  <ProductCard
+    key={product.id}
+    {...product}
+    image={product.image_url}
+  />
+))}
+```
+
+The top bar shows the total count: **{favorites.length} productos guardados**.
+
+## Empty State
+
+If the user has no saved favorites, an empty state is shown with:
+
+- An empty-heart icon
+- Heading: **No tienes favoritos aún**
+- Subtext: "Explora los productos y guarda los que más te gusten"
+- An **Explorar productos →** button linking to `/productos`
+
+## Adding and Removing Favorites
+
+Favorite toggling is handled directly from the `ProductCard` component rather than the Favorites page itself. Each card includes a favorite/heart button that calls the favorites API:
+
+<Tabs>
+  <Tab title="Add to favorites">
+    ```http
+    POST /api/favorites/:productId
+    Authorization: Bearer <token>
+    ```
+  </Tab>
+  <Tab title="Remove from favorites">
+    ```http
+    DELETE /api/favorites/:productId
+    Authorization: Bearer <token>
+    ```
+  </Tab>
+</Tabs>
+
+When a product is removed from favorites while viewing the `/favoritos` page, it is removed from the displayed list in real time without a full page reload.
+
+## Persistence
+
+Favorites are persisted server-side in the database, associated with the user's account. They are not stored in `localStorage` or any client-side cache — every visit to `/favoritos` triggers a fresh fetch from the API.
+
+<Note>
+  Favorites are scoped per user. Each user has their own independent favorites list. The total count across all users is visible to administrators in the dashboard stats (`totalFavoritos`).
+</Note>
+
+## Access Requirements
+
+<CardGroup cols={2}>
+  <Card title="Authentication required" icon="lock">
+    Must be logged in with a valid JWT token. Any role (`usuario`, `emprendedor`, `administrador`) can use favorites.
+  </Card>
+  <Card title="Active account" icon="circle-check">
+    The user's account must have `status: "activo"`. Pending or inactive accounts will receive a 401 and be redirected to `/auth`.
+  </Card>
+</CardGroup>

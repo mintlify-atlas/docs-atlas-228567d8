@@ -1,0 +1,416 @@
+---
+title: 'Products'
+description: 'Endpoints for browsing the product catalog, managing entrepreneur products, reviews, and favorites.'
+---
+
+## Products
+
+---
+
+### GET /api/products
+
+Returns the full list of active products. No authentication required.
+
+```bash
+curl --request GET \
+  --url http://localhost:3000/api/products
+```
+
+#### Response
+
+An array of product objects.
+
+<ResponseField name="id" type="number">
+  Unique product ID.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Product name.
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Product description.
+</ResponseField>
+
+<ResponseField name="price" type="string">
+  Price in COP (returned as a string).
+</ResponseField>
+
+<ResponseField name="category" type="string">
+  Category name.
+</ResponseField>
+
+<ResponseField name="category_id" type="number">
+  Category ID.
+</ResponseField>
+
+<ResponseField name="image_url" type="string">
+  URL of the product image hosted on Cloudinary.
+</ResponseField>
+
+<ResponseField name="entrepreneur" type="string">
+  Full name of the entrepreneur who created the product.
+</ResponseField>
+
+<ResponseField name="entrepreneur_phone" type="string">
+  Entrepreneur's WhatsApp phone number.
+</ResponseField>
+
+<ResponseField name="specifications" type="object[]">
+  <Expandable title="specification properties">
+    <ResponseField name="label" type="string">
+      Specification label (e.g. `Material`).
+    </ResponseField>
+    <ResponseField name="value" type="string">
+      Specification value (e.g. `Genuine leather`).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Product status: `activo`, `pendiente`, or `inactivo`.
+</ResponseField>
+
+---
+
+### GET /api/products/:id
+
+Returns a single product by ID. No authentication required.
+
+```bash
+curl --request GET \
+  --url http://localhost:3000/api/products/12
+```
+
+Returns the same product object shape as the list endpoint.
+
+---
+
+### POST /api/products
+
+Create a new product. Requires `emprendedor` role.
+
+The request body must be sent as `multipart/form-data` because it includes an image file upload.
+
+<Info>
+Do **not** set `Content-Type: application/json` for this endpoint. Omit the `Content-Type` header and let the HTTP client set the correct `multipart/form-data` boundary automatically.
+</Info>
+
+#### Request fields
+
+<ParamField body="name" type="string" required>
+  Product name.
+</ParamField>
+
+<ParamField body="description" type="string" required>
+  Product description.
+</ParamField>
+
+<ParamField body="price" type="number" required>
+  Price in COP. Must be 0 or greater.
+</ParamField>
+
+<ParamField body="category_id" type="number" required>
+  ID of the category. Retrieve available categories from `GET /api/categories`.
+</ParamField>
+
+<ParamField body="specifications" type="string">
+  JSON-encoded array of specification objects. Each object must have a `label` and `value` string. Only include specifications where both fields are non-empty.
+
+  Example: `[{"label":"Material","value":"Cuero genuino"}]`
+</ParamField>
+
+<ParamField body="image" type="file" required>
+  Product image. Accepted formats: JPG, PNG. Maximum size: 5 MB.
+</ParamField>
+
+#### Response
+
+<ResponseField name="message" type="string">
+  Confirmation message.
+</ResponseField>
+
+```bash
+curl --request POST \
+  --url http://localhost:3000/api/products \
+  --header 'Authorization: Bearer <token>' \
+  --form 'name=Bolso artesanal de cuero' \
+  --form 'description=Bolso hecho a mano con cuero genuino' \
+  --form 'price=85000' \
+  --form 'category_id=3' \
+  --form 'specifications=[{"label":"Material","value":"Cuero genuino"}]' \
+  --form 'image=@/path/to/product.jpg'
+```
+
+---
+
+### GET /api/entrepreneurs/mis-productos
+
+Returns the authenticated entrepreneur's own products. Requires `emprendedor` role.
+
+```bash
+curl --request GET \
+  --url http://localhost:3000/api/entrepreneurs/mis-productos \
+  --header 'Authorization: Bearer <token>'
+```
+
+Returns an array of product objects including the `status` field (e.g. `activo`, `pendiente`).
+
+---
+
+### PUT /api/entrepreneurs/:id
+
+Update an existing product owned by the authenticated entrepreneur. Requires `emprendedor` role.
+
+Sent as `multipart/form-data`. All fields except `image` are required. Include `image` only if replacing the current image.
+
+#### Request fields
+
+<ParamField path="id" type="number" required>
+  Product ID.
+</ParamField>
+
+<ParamField body="name" type="string" required>
+  Updated product name.
+</ParamField>
+
+<ParamField body="description" type="string" required>
+  Updated description.
+</ParamField>
+
+<ParamField body="price" type="number" required>
+  Updated price in COP.
+</ParamField>
+
+<ParamField body="category_id" type="number" required>
+  Updated category ID.
+</ParamField>
+
+<ParamField body="specifications" type="string">
+  JSON-encoded array of specification objects.
+</ParamField>
+
+<ParamField body="image" type="file">
+  New product image. Optional — omit to keep the current image.
+</ParamField>
+
+#### Response
+
+<ResponseField name="message" type="string">
+  Confirmation that the product was updated.
+</ResponseField>
+
+```bash
+curl --request PUT \
+  --url http://localhost:3000/api/entrepreneurs/12 \
+  --header 'Authorization: Bearer <token>' \
+  --form 'name=Bolso artesanal actualizado' \
+  --form 'description=Nueva descripción' \
+  --form 'price=90000' \
+  --form 'category_id=3' \
+  --form 'specifications=[{"label":"Material","value":"Cuero genuino"}]'
+```
+
+---
+
+### DELETE /api/entrepreneurs/:id
+
+Delete a product owned by the authenticated entrepreneur. Requires `emprendedor` role.
+
+<ParamField path="id" type="number" required>
+  ID of the product to delete.
+</ParamField>
+
+```bash
+curl --request DELETE \
+  --url http://localhost:3000/api/entrepreneurs/12 \
+  --header 'Authorization: Bearer <token>'
+```
+
+---
+
+## Reviews
+
+---
+
+### GET /api/reviews/:productId
+
+Returns all reviews for a given product. No authentication required.
+
+```bash
+curl --request GET \
+  --url http://localhost:3000/api/reviews/12
+```
+
+#### Response
+
+An array of review objects.
+
+<ResponseField name="id" type="number">
+  Review ID.
+</ResponseField>
+
+<ResponseField name="comment" type="string">
+  Review text.
+</ResponseField>
+
+<ResponseField name="user_id" type="number">
+  ID of the user who wrote the review.
+</ResponseField>
+
+<ResponseField name="full_name" type="string">
+  Full name of the reviewer.
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  ISO 8601 timestamp of when the review was created.
+</ResponseField>
+
+---
+
+### POST /api/reviews
+
+Create a review for a product. Requires `usuario` role. Each user may leave at most one review per product.
+
+#### Request body
+
+<ParamField body="product_id" type="number" required>
+  ID of the product being reviewed.
+</ParamField>
+
+<ParamField body="comment" type="string" required>
+  Review text.
+</ParamField>
+
+#### Response
+
+<ResponseField name="review" type="object">
+  <Expandable title="review properties">
+    <ResponseField name="id" type="number">
+      ID of the newly created review.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+```bash
+curl --request POST \
+  --url http://localhost:3000/api/reviews \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{"product_id": 12, "comment": "Excellent quality!"}'
+```
+
+---
+
+### PUT /api/reviews/:id
+
+Update an existing review. Only the review author can edit their review.
+
+<ParamField path="id" type="number" required>
+  Review ID.
+</ParamField>
+
+<ParamField body="comment" type="string" required>
+  Updated review text.
+</ParamField>
+
+```bash
+curl --request PUT \
+  --url http://localhost:3000/api/reviews/7 \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{"comment": "Updated review text."}'
+```
+
+---
+
+### DELETE /api/reviews/:id
+
+Delete a review. Only the review author can delete their own review. Administrators use a separate endpoint (`DELETE /api/admin/reviews/:id`).
+
+<ParamField path="id" type="number" required>
+  Review ID.
+</ParamField>
+
+```bash
+curl --request DELETE \
+  --url http://localhost:3000/api/reviews/7 \
+  --header 'Authorization: Bearer <token>'
+```
+
+---
+
+## Favorites
+
+---
+
+### GET /api/favorites
+
+Returns the authenticated user's saved products. Requires authentication.
+
+```bash
+curl --request GET \
+  --url http://localhost:3000/api/favorites \
+  --header 'Authorization: Bearer <token>'
+```
+
+Returns an array of product objects (same shape as `GET /api/products`).
+
+---
+
+### POST /api/favorites
+
+Add a product to the authenticated user's favorites.
+
+#### Request body
+
+<ParamField body="product_id" type="number" required>
+  ID of the product to save.
+</ParamField>
+
+```bash
+curl --request POST \
+  --url http://localhost:3000/api/favorites \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{"product_id": 12}'
+```
+
+---
+
+### DELETE /api/favorites/:id
+
+Remove a product from the authenticated user's favorites.
+
+<ParamField path="id" type="number" required>
+  ID of the product to remove from favorites.
+</ParamField>
+
+```bash
+curl --request DELETE \
+  --url http://localhost:3000/api/favorites/12 \
+  --header 'Authorization: Bearer <token>'
+```
+
+---
+
+## Categories
+
+### GET /api/categories
+
+Returns all available product categories. No authentication required. Used to populate the category selector when creating or editing a product.
+
+```bash
+curl --request GET \
+  --url http://localhost:3000/api/categories
+```
+
+#### Response
+
+<ResponseField name="id" type="number">
+  Category ID.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Category name.
+</ResponseField>

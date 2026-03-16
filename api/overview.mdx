@@ -1,0 +1,95 @@
+---
+title: 'API overview'
+description: 'Base URL, authentication, response format, error handling, and available endpoint groups for the Sena Shopping API.'
+---
+
+The Sena Shopping API is a REST API that returns JSON. All endpoints are served from a single base URL.
+
+## Base URL
+
+```
+http://localhost:3000/api
+```
+
+## Authentication
+
+Most endpoints require a JWT token passed as a Bearer token in the `Authorization` header.
+
+```bash
+Authorization: Bearer <your_token>
+```
+
+Tokens are issued by `POST /api/auth/login` and must be stored client-side. The frontend stores the token in `localStorage` under the key `token`.
+
+### Getting a token
+
+```bash
+curl --request POST \
+  --url http://localhost:3000/api/auth/login \
+  --header 'Content-Type: application/json' \
+  --data '{"email": "user@example.com", "password": "yourpassword"}'
+```
+
+The response includes a `token` field. Include this value in all subsequent authenticated requests.
+
+### User roles
+
+The API enforces three user roles:
+
+| Role | Description |
+| --- | --- |
+| `usuario` | Regular buyer. Can browse products, save favorites, and leave reviews. |
+| `emprendedor` | Entrepreneur. Can create, edit, and delete their own products. Must be approved by an admin. |
+| `administrador` | Platform administrator. Full access to all admin endpoints. |
+
+## Response format
+
+All responses are JSON. Successful responses return the requested resource directly or a wrapper object. Error responses always include a `message` field.
+
+```json
+{ "message": "Invalid credentials" }
+```
+
+The client checks `response.ok` (HTTP 200–299) to determine success. On failure, `data.message` is used as the error string.
+
+## Error handling
+
+| Status | Meaning |
+| --- | --- |
+| `200` | Success |
+| `201` | Resource created |
+| `400` | Bad request — check the request body |
+| `401` | Unauthorized — token missing, invalid, or expired |
+| `403` | Forbidden — authenticated but insufficient role |
+| `404` | Resource not found |
+| `500` | Internal server error |
+
+### HTTP 401 global handler
+
+The frontend registers a global fetch interceptor in `App.jsx`. When any API response returns HTTP 401, the app automatically:
+
+1. Clears `token` and `user` from `localStorage`
+2. Redirects the user to `/auth`
+
+This means an expired or revoked token will always result in a logout.
+
+<Note>
+You do not need to handle 401 responses individually in client code — the global interceptor handles session expiry for every request.
+</Note>
+
+## Endpoint groups
+
+<CardGroup cols={2}>
+  <Card title="Auth" icon="lock" href="/api/auth">
+    Register, log in, recover and reset passwords.
+  </Card>
+  <Card title="Products" icon="box" href="/api/products">
+    Browse the catalog, manage entrepreneur products, and handle favorites.
+  </Card>
+  <Card title="Admin" icon="shield" href="/api/admin">
+    Platform statistics, product moderation, and user management. Requires `administrador` role.
+  </Card>
+  <Card title="Reviews" icon="message-circle" href="/api/products">
+    Post, edit, and delete product reviews. Documented alongside product endpoints.
+  </Card>
+</CardGroup>

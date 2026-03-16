@@ -1,0 +1,192 @@
+---
+title: Authentication
+description: Login, registration, password recovery, and session management for SENAShopping users.
+---
+
+All authentication flows are served from the `/auth` route. The page uses a tabbed interface to switch between the login and registration forms. JWT tokens are stored in `localStorage` and included as `Authorization: Bearer <token>` headers on all protected API requests.
+
+## Session Storage
+
+| Key | Value | Description |
+|---|---|---|
+| `token` | JWT string | Used for API authorization |
+| `user` | JSON string | Serialized user object (id, full_name, email, role, status) |
+
+Both keys are written to `localStorage` on successful login and cleared on logout.
+
+## Login
+
+<Steps>
+  <Step title="Navigate to /auth">
+    The login tab is active by default. If the page receives `location.state.message`, a toast notification is shown (e.g., after a session expiry redirect).
+  </Step>
+  <Step title="Enter credentials">
+    Fill in your email address and password. A password show/hide toggle (Eye / EyeOff icons from `lucide-react`) lets you reveal the password in plain text.
+  </Step>
+  <Step title="Submit">
+    The form calls `loginUser(email, password)` from `authService.js`, which posts to `POST /api/auth/login`.
+
+    ```js
+    const data = await loginUser(email, password);
+    localStorage.setItem("token", data.token);
+    localStorage.setItem("user", JSON.stringify(data.user));
+    ```
+  </Step>
+  <Step title="Redirect">
+    On success, the user is redirected to `/` (or back to the previous page if they came from the contact flow via `location.state.fromContact`). On failure, a `react-hot-toast` error message is displayed.
+  </Step>
+</Steps>
+
+### Login API
+
+```http
+POST /api/auth/login
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "yourpassword"
+}
+```
+
+Returns `{ token, user }` on success.
+
+## Registration
+
+Two account types can be created: **Usuario** (regular buyer) and **Emprendedor** (seller). The `administrador` role is not self-registerable.
+
+<Steps>
+  <Step title="Switch to the Register tab">
+    Click "Registrarse" to activate the registration form.
+  </Step>
+  <Step title="Fill in your details">
+    All fields except phone are required for all roles:
+
+    | Field | Name attribute | Notes |
+    |---|---|---|
+    | Full name | `fullName` | Displayed across the platform |
+    | Email | `email` | Used for login and notifications |
+    | Password | `password` | Show/hide toggle available |
+    | Role | `role` | `usuario` or `emprendedor` |
+    | Phone (WhatsApp) | `phone` | Only shown when role = `emprendedor` |
+  </Step>
+  <Step title="Phone number for entrepreneurs">
+    When `emprendedor` is selected, an additional phone field appears. The `+57` country code (Colombia) is prepended automatically. Non-digit characters are stripped from the input. The final value sent to the API is `+57{phone}` or `null` if omitted.
+  </Step>
+  <Step title="Submit">
+    The form calls `registerUser(full_name, email, password, role, phone)` from `authService.js`, posting to `POST /api/auth/register`.
+  </Step>
+  <Step title="Confirmation">
+    On success, a toast with the server's `data.message` is shown and the form switches back to the login tab. New entrepreneur accounts may require admin approval before they can publish products.
+  </Step>
+</Steps>
+
+### Registration API
+
+```http
+POST /api/auth/register
+Content-Type: application/json
+
+{
+  "full_name": "Ana García",
+  "email": "ana@example.com",
+  "password": "SecurePass1",
+  "role": "emprendedor",
+  "phone": "+573001234567"
+}
+```
+
+<Note>
+  Phone is required for the `emprendedor` role in the UI. It is optional (`null`) for `usuario` accounts.
+</Note>
+
+## Password Recovery
+
+<Tabs>
+  <Tab title="Forgot Password">
+    Navigate to `/forgot-password`. Enter your registered email address and submit.
+
+    ```http
+    POST /api/auth/forgot-password
+    Content-Type: application/json
+
+    { "email": "user@example.com" }
+    ```
+
+    On success, the message **"¡Correo enviado! Revisa tu bandeja de entrada."** is displayed and the email field is cleared. The server sends a reset link to the provided address.
+
+    If the server returns an error, the error message from `data.message` is shown inline.
+  </Tab>
+  <Tab title="Reset Password">
+    The reset link in the email points to `/reset-password?token=<reset_token>`. The token is read from the URL:
+
+    ```js
+    const token = searchParams.get("token");
+    ```
+
+    If no token is present, the page displays a **"Link inválido"** message with a link back to `/auth`.
+
+    When a valid token is present, a form collects:
+    - **Nueva contraseña** — minimum 8 characters, one uppercase letter, one number (placeholder text)
+    - **Confirmar contraseña** — must match the new password
+
+    Both fields have independent show/hide toggles using Eye / EyeOff icons.
+
+    ```http
+    POST /api/auth/reset-password
+    Content-Type: application/json
+
+    {
+      "token": "<reset_token>",
+      "newPassword": "NewPass123",
+      "confirmPassword": "NewPass123"
+    }
+    ```
+
+    On success, a confirmation message is shown and the user is automatically redirected to `/auth` after 2.5 seconds.
+  </Tab>
+</Tabs>
+
+## Session Expiry and Protected Routes
+
+### Global 401 Interception
+
+The app intercepts HTTP `401 Unauthorized` responses globally. When a 401 is received, the user's `token` and `user` keys are removed from `localStorage` and they are redirected to `/auth` with a state message explaining the session has expired.
+
+### ProtectedRoute
+
+The `ProtectedRoute` component wraps routes that require authentication. If no `token` exists in `localStorage`, the user is redirected to `/auth`.
+
+```jsx
+// Usage in router
+<Route path="/favoritos" element={
+  <ProtectedRoute>
+    <Favorites />
+  </ProtectedRoute>
+} />
+```
+
+### Role-Based ProtectedRoute
+
+Some routes are restricted to specific roles. A role-aware variant of `ProtectedRoute` checks `user.role` from `localStorage`. If the authenticated user's role does not match the required role, they are redirected to `/` instead of `/auth`.
+
+```jsx
+// Example: Only administrators can access /admin
+<Route path="/admin" element={
+  <ProtectedRoute role="administrador">
+    <Dashboard />
+  </ProtectedRoute>
+} />
+```
+
+<Warning>
+  Never use `localStorage` values for authorization decisions on the server side. The JWT in `localStorage` is sent in the `Authorization` header and validated server-side on every protected API call.
+</Warning>
+
+## User Roles
+
+| Role | Value | Capabilities |
+|---|---|---|
+| Regular user | `usuario` | Browse products, manage favorites |
+| Entrepreneur | `emprendedor` | All user features + create/edit/delete own products |
+| Administrator | `administrador` | Full platform management, user approval, product moderation |

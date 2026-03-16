@@ -1,0 +1,197 @@
+---
+title: 'Auth'
+description: 'Endpoints for user registration, login, password recovery, and password reset.'
+---
+
+All auth endpoints are under `/api/auth`. They do not require an `Authorization` header unless noted.
+
+---
+
+## POST /api/auth/register
+
+Create a new user account. The `role` field sets the initial role; entrepreneurs are created with `status: pendiente` and must be approved by an administrator before they can publish products.
+
+### Request body
+
+<ParamField body="full_name" type="string" required>
+  User's full name.
+</ParamField>
+
+<ParamField body="email" type="string" required>
+  Email address. Must be unique.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Password. Minimum 8 characters, at least one uppercase letter and one number.
+</ParamField>
+
+<ParamField body="role" type="string" required>
+  Initial role. One of `usuario` or `emprendedor`.
+</ParamField>
+
+<ParamField body="phone" type="string">
+  Phone number in international format (e.g. `+57300123456`). Required for entrepreneurs — used as the WhatsApp contact number displayed on product listings.
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Confirmation message on successful registration.
+</ResponseField>
+
+```bash
+curl --request POST \
+  --url http://localhost:3000/api/auth/register \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "full_name": "Maria Garcia",
+    "email": "maria@example.com",
+    "password": "Secure123",
+    "role": "usuario",
+    "phone": "+57300123456"
+  }'
+```
+
+```json
+{ "message": "Usuario registrado correctamente" }
+```
+
+---
+
+## POST /api/auth/login
+
+Authenticate an existing user and receive a JWT token.
+
+### Request body
+
+<ParamField body="email" type="string" required>
+  Registered email address.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Account password.
+</ParamField>
+
+### Response
+
+<ResponseField name="token" type="string" required>
+  JWT token. Store this value and include it as `Authorization: Bearer <token>` on all authenticated requests.
+</ResponseField>
+
+<ResponseField name="user" type="object" required>
+  <Expandable title="user properties">
+    <ResponseField name="id" type="number">
+      User ID.
+    </ResponseField>
+    <ResponseField name="full_name" type="string">
+      User's full name.
+    </ResponseField>
+    <ResponseField name="email" type="string">
+      User's email address.
+    </ResponseField>
+    <ResponseField name="role" type="string">
+      User role: `usuario`, `emprendedor`, or `administrador`.
+    </ResponseField>
+    <ResponseField name="status" type="string">
+      Account status: `activo`, `pendiente`, `inactivo`, or `bloqueado`.
+    </ResponseField>
+    <ResponseField name="phone" type="string">
+      Phone number, if set.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+```bash
+curl --request POST \
+  --url http://localhost:3000/api/auth/login \
+  --header 'Content-Type: application/json' \
+  --data '{"email": "maria@example.com", "password": "Secure123"}'
+```
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "user": {
+    "id": 42,
+    "full_name": "Maria Garcia",
+    "email": "maria@example.com",
+    "role": "usuario",
+    "status": "activo",
+    "phone": "+57300123456"
+  }
+}
+```
+
+---
+
+## POST /api/auth/forgot-password
+
+Request a password-reset link sent to the user's email address. The link contains a short-lived token as a URL query parameter (`?token=...`).
+
+### Request body
+
+<ParamField body="email" type="string" required>
+  The email address associated with the account.
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Confirmation that the email was sent. The API returns the same message regardless of whether the email exists, to prevent user enumeration.
+</ResponseField>
+
+```bash
+curl --request POST \
+  --url http://localhost:3000/api/auth/forgot-password \
+  --header 'Content-Type: application/json' \
+  --data '{"email": "maria@example.com"}'
+```
+
+```json
+{ "message": "Correo enviado correctamente" }
+```
+
+---
+
+## POST /api/auth/reset-password
+
+Set a new password using the token from the reset email link. The token is read from the URL query string (`?token=...`) and passed in the request body.
+
+### Request body
+
+<ParamField body="token" type="string" required>
+  The reset token extracted from the password-reset email link (`?token=...`).
+</ParamField>
+
+<ParamField body="newPassword" type="string" required>
+  The new password. Minimum 8 characters, at least one uppercase letter and one number.
+</ParamField>
+
+<ParamField body="confirmPassword" type="string" required>
+  Must exactly match `newPassword`.
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Confirmation that the password was updated.
+</ResponseField>
+
+```bash
+curl --request POST \
+  --url http://localhost:3000/api/auth/reset-password \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "token": "abc123resettoken",
+    "newPassword": "NewSecure123",
+    "confirmPassword": "NewSecure123"
+  }'
+```
+
+```json
+{ "message": "Contraseña actualizada correctamente" }
+```
+
+<Warning>
+Reset tokens expire. If the link is no longer valid, the API returns an error and the user must request a new reset email.
+</Warning>
